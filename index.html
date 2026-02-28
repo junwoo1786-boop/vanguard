@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VANGUARD // PALANTIR MOBILE INTELLIGENCE</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap');
+  :root {
+    --void:#000408;--deep:#010d1a;--panel:#040f1e;--border:#0a2540;
+    --accent:#00d4ff;--accent2:#00ff9d;--warn:#ff6b35;--danger:#ff2d55;
+    --text:#8ab4cc;--textbright:#c8e6f5;--dim:#2a4a5e;--grid:rgba(0,212,255,0.04);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--void);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:11px;overflow:hidden;height:100vh;width:100vw;cursor:crosshair;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+  body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 50%,rgba(0,100,255,0.04) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(0,212,255,0.03) 0%,transparent 50%);pointer-events:none;z-index:0;}
+  .scanline{position:fixed;top:-100%;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,rgba(0,212,255,0.15),transparent);animation:scan 8s linear infinite;z-index:1000;pointer-events:none;}
+  @keyframes scan{to{top:200%;}}
+  .root{position:relative;z-index:1;display:grid;grid-template-rows:44px 1fr 32px;grid-template-columns:220px 1fr 280px;height:100vh;}
+  /* HEADER */
+  .header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--border);background:rgba(4,15,30,0.95);backdrop-filter:blur(10px);}
+  .logo{display:flex;align-items:center;gap:12px;}
+  .logo-mark{width:28px;height:28px;}
+  .logo-mark svg{width:100%;height:100%;}
+  .logo-text{font-family:'Orbitron',monospace;font-size:14px;font-weight:900;color:var(--accent);letter-spacing:3px;}
+  .logo-sub{font-size:9px;color:var(--dim);letter-spacing:4px;margin-top:1px;}
+  .header-status{display:flex;gap:24px;align-items:center;}
+  .status-item{display:flex;align-items:center;gap:6px;font-size:10px;}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);animation:pulse 2s ease-in-out infinite;box-shadow:0 0 8px var(--accent2);}
+  .dot.warn{background:var(--warn);box-shadow:0 0 8px var(--warn);animation:pulse 1s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.5;transform:scale(0.8);}}
+  .timestamp{font-family:'Orbitron',monospace;font-size:11px;color:var(--accent);letter-spacing:2px;}
+  /* SIDEBAR LEFT */
+  .sidebar-left{border-right:1px solid var(--border);background:rgba(4,15,30,0.8);padding:16px;overflow:hidden;display:flex;flex-direction:column;gap:16px;}
+  .panel-label{font-size:9px;letter-spacing:3px;color:var(--dim);text-transform:uppercase;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+  .entity-card{border:1px solid var(--border);padding:10px;background:rgba(0,0,0,0.4);position:relative;cursor:pointer;transition:border-color 0.2s,background 0.2s;}
+  .entity-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--accent);}
+  .entity-card.active::before{background:var(--accent2);}
+  .entity-card.active{border-color:rgba(0,255,157,0.3);background:rgba(0,255,157,0.03);}
+  .entity-card:hover{border-color:rgba(0,212,255,0.4);}
+  .entity-id{font-size:9px;color:var(--dim);margin-bottom:4px;}
+  .entity-name{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600;color:var(--textbright);}
+  .entity-status{font-size:10px;color:var(--accent2);margin-top:3px;}
+  .entity-score{position:absolute;top:10px;right:10px;font-family:'Orbitron',monospace;font-size:16px;font-weight:700;color:var(--accent);}
+  .metric-bar{margin-top:6px;height:2px;background:var(--border);}
+  .metric-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 0 6px var(--accent);}
+  .bayes-row{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+  .bayes-label{font-size:9px;color:var(--dim);min-width:90px;}
+  .bayes-track{flex:1;height:3px;background:var(--border);}
+  .bayes-fill{height:100%;transition:width 1.5s ease;}
+  .bayes-val{font-size:9px;color:var(--textbright);min-width:28px;text-align:right;}
+  /* VIEWPORT */
+  .viewport{background:var(--deep);position:relative;overflow:hidden;display:flex;flex-direction:column;}
+  .viewport-header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--border);background:rgba(4,15,30,0.95);}
+  .breadcrumb{display:flex;align-items:center;gap:8px;font-size:10px;}
+  .breadcrumb span{color:var(--dim);}
+  .breadcrumb .active{color:var(--accent);}
+  .view-controls{display:flex;gap:6px;}
+  .btn{padding:4px 10px;border:1px solid var(--border);background:transparent;color:var(--dim);font-family:'Share Tech Mono',monospace;font-size:10px;cursor:pointer;transition:all 0.2s;letter-spacing:1px;}
+  .btn:hover,.btn.active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,0.05);box-shadow:0 0 10px rgba(0,212,255,0.1);}
+  .camera-view{flex:1;position:relative;overflow:hidden;background:#000;}
+  /* STORE MOCK */
+  .store-mock{width:100%;height:100%;position:relative;background:linear-gradient(180deg,#0a0a0f 0%,#050510 60%,#0a0810 100%);}
+  /* AR OVERLAY */
+  .ar-overlay{position:absolute;inset:0;pointer-events:none;}
+  .mesh-svg{position:absolute;inset:0;width:100%;height:100%;opacity:0;animation:fadeInMesh 1s 0.5s forwards;}
+  @keyframes fadeInMesh{to{opacity:1;}}
+  .obj-tag{position:absolute;background:rgba(0,0,0,0.85);border:1px solid var(--accent);padding:3px 7px;font-size:9px;color:var(--accent);white-space:nowrap;opacity:0;animation:tagAppear 0.3s forwards;box-shadow:0 0 10px rgba(0,212,255,0.2);}
+  .obj-tag::before{content:'';position:absolute;bottom:-8px;left:10px;width:1px;height:8px;background:var(--accent);box-shadow:0 0 4px var(--accent);}
+  .obj-tag.warn{border-color:var(--warn);color:var(--warn);}
+  .obj-tag.warn::before{background:var(--warn);}
+  .obj-tag.ok{border-color:var(--accent2);color:var(--accent2);}
+  .obj-tag.ok::before{background:var(--accent2);}
+  @keyframes tagAppear{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:translateY(0);}}
+  .corner{position:absolute;width:20px;height:20px;}
+  .corner::before,.corner::after{content:'';position:absolute;background:var(--accent);box-shadow:0 0 6px var(--accent);}
+  .corner.tl{top:12px;left:12px;}.corner.tl::before{top:0;left:0;width:20px;height:1px;}.corner.tl::after{top:0;left:0;width:1px;height:20px;}
+  .corner.tr{top:12px;right:12px;}.corner.tr::before{top:0;right:0;width:20px;height:1px;}.corner.tr::after{top:0;right:0;width:1px;height:20px;}
+  .corner.bl{bottom:12px;left:12px;}.corner.bl::before{bottom:0;left:0;width:20px;height:1px;}.corner.bl::after{bottom:0;left:0;width:1px;height:20px;}
+  .corner.br{bottom:12px;right:12px;}.corner.br::before{bottom:0;right:0;width:20px;height:1px;}.corner.br::after{bottom:0;right:0;width:1px;height:20px;}
+  .crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:40px;height:40px;}
+  .crosshair::before{content:'';position:absolute;top:50%;left:0;width:100%;height:1px;background:rgba(0,212,255,0.4);}
+  .crosshair::after{content:'';position:absolute;left:50%;top:0;height:100%;width:1px;background:rgba(0,212,255,0.4);}
+  .scan-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:100px;height:100px;border:1px solid rgba(0,212,255,0.2);border-radius:50%;animation:ringPulse 3s ease-in-out infinite;}
+  @keyframes ringPulse{0%{transform:translate(-50%,-50%) scale(0.8);opacity:0.8;}100%{transform:translate(-50%,-50%) scale(2.5);opacity:0;}}
+  /* UPLOAD ZONE */
+  .upload-zone{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(0,4,8,0.9);z-index:10;cursor:pointer;transition:opacity 0.5s;}
+  .upload-zone.hidden{opacity:0;pointer-events:none;}
+  .upload-icon{width:60px;height:60px;border:2px solid var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;animation:uploadPulse 2s ease-in-out infinite;box-shadow:0 0 30px rgba(0,212,255,0.2);}
+  @keyframes uploadPulse{0%,100%{box-shadow:0 0 20px rgba(0,212,255,0.2);}50%{box-shadow:0 0 40px rgba(0,212,255,0.4);}}
+  .upload-text{font-family:'Orbitron',monospace;font-size:12px;color:var(--accent);letter-spacing:3px;}
+  .upload-sub{font-size:10px;color:var(--dim);letter-spacing:1px;}
+  .img-preview{position:absolute;inset:0;object-fit:cover;opacity:0.6;display:none;}
+  .flash{position:absolute;inset:0;background:white;opacity:0;pointer-events:none;z-index:100;}
+  .flash.active{animation:flash 0.4s forwards;}
+  @keyframes flash{0%{opacity:0.9;}100%{opacity:0;}}
+  .fade-in{animation:fadeInUp 0.6s ease forwards;opacity:0;}
+  @keyframes fadeInUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+  /* PROCESSING */
+  .processing-overlay{position:absolute;inset:0;background:rgba(0,4,8,0.85);display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:20;backdrop-filter:blur(4px);}
+  .processing-overlay.active{display:flex;}
+  .proc-ring{width:60px;height:60px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .proc-text{font-family:'Orbitron',monospace;font-size:10px;color:var(--accent);letter-spacing:2px;animation:blink 1s ease-in-out infinite;}
+  @keyframes blink{50%{opacity:0.4;}}
+  .proc-sub{font-size:9px;color:var(--dim);}
+  /* SIDEBAR RIGHT */
+  .sidebar-right{border-left:1px solid var(--border);background:rgba(4,15,30,0.85);display:flex;flex-direction:column;overflow:hidden;}
+  .analysis-header{padding:12px 16px;border-bottom:1px solid var(--border);background:rgba(0,212,255,0.03);}
+  .analysis-title{font-family:'Orbitron',monospace;font-size:11px;color:var(--accent);letter-spacing:2px;}
+  .analysis-subtitle{font-size:9px;color:var(--dim);margin-top:3px;}
+  .agent-log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:4px;}
+  .agent-log::-webkit-scrollbar{width:3px;}.agent-log::-webkit-scrollbar-track{background:var(--void);}.agent-log::-webkit-scrollbar-thumb{background:var(--dim);}
+  .log-entry{font-size:9px;line-height:1.6;padding:2px 0;opacity:0;animation:logIn 0.3s forwards;border-left:2px solid transparent;padding-left:8px;}
+  .log-entry.sys{color:var(--dim);border-color:var(--dim);}
+  .log-entry.info{color:var(--accent);border-color:var(--accent);}
+  .log-entry.warn{color:var(--warn);border-color:var(--warn);}
+  .log-entry.success{color:var(--accent2);border-color:var(--accent2);}
+  .log-entry.critical{color:var(--danger);border-color:var(--danger);}
+  @keyframes logIn{from{opacity:0;transform:translateX(-4px);}to{opacity:1;transform:translateX(0);}}
+  .confidence-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--border);}
+  .conf-label{font-size:9px;color:var(--dim);min-width:80px;}
+  .conf-track{flex:1;height:4px;background:var(--border);position:relative;overflow:hidden;}
+  .conf-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width 2s cubic-bezier(0.4,0,0.2,1);box-shadow:0 0 8px var(--accent);}
+  .conf-val{font-family:'Orbitron',monospace;font-size:10px;color:var(--accent);min-width:36px;text-align:right;}
+  .prescription{border-top:1px solid var(--border);padding:12px;background:rgba(0,0,0,0.4);overflow-y:auto;max-height:260px;}
+  .prescription::-webkit-scrollbar{width:3px;}.prescription::-webkit-scrollbar-thumb{background:var(--dim);}
+  .rx-header{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .rx-badge{background:var(--accent2);color:var(--void);font-family:'Orbitron',monospace;font-size:8px;font-weight:700;padding:2px 6px;letter-spacing:1px;}
+  .rx-title{font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:700;color:var(--textbright);letter-spacing:2px;}
+  .rx-item{display:flex;gap:8px;margin-bottom:8px;padding:6px 8px;border:1px solid rgba(0,255,157,0.15);background:rgba(0,255,157,0.02);}
+  .rx-num{font-family:'Orbitron',monospace;font-size:10px;color:var(--accent2);min-width:16px;}
+  .rx-text{font-size:9px;line-height:1.5;color:var(--textbright);}
+  .rx-impact{font-size:8px;color:var(--accent2);margin-top:2px;}
+  /* STATUS BAR */
+  .statusbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-top:1px solid var(--border);background:rgba(4,15,30,0.95);font-size:9px;color:var(--dim);}
+  .statusbar-left,.statusbar-right{display:flex;gap:24px;}
+  .stat-item{display:flex;gap:6px;}
+  .stat-val{color:var(--textbright);}
+  /* NOTIFICATION */
+  .notif{position:fixed;bottom:48px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(4,15,30,0.98);border:1px solid var(--accent2);padding:8px 20px;font-size:10px;color:var(--accent2);letter-spacing:2px;opacity:0;transition:all 0.3s;z-index:1000;white-space:nowrap;box-shadow:0 0 20px rgba(0,255,157,0.2);}
+  .notif.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* ── API KEY MODAL ─────────────────────────────────────────────── */
+  .modal-bg{position:fixed;inset:0;background:rgba(0,4,8,0.92);z-index:2000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);}
+  .modal-bg.hidden{display:none;}
+  .modal{width:480px;border:1px solid var(--accent);background:var(--panel);padding:32px;position:relative;}
+  .modal::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),var(--accent2),transparent);}
+  .modal-title{font-family:'Orbitron',monospace;font-size:16px;color:var(--accent);letter-spacing:3px;margin-bottom:8px;}
+  .modal-sub{font-size:10px;color:var(--dim);line-height:1.8;margin-bottom:24px;}
+  .modal-sub a{color:var(--accent);text-decoration:none;}
+  .modal-sub a:hover{text-decoration:underline;}
+  .modal-input-label{font-size:9px;color:var(--dim);letter-spacing:2px;margin-bottom:6px;}
+  .modal-input{width:100%;background:rgba(0,0,0,0.6);border:1px solid var(--border);color:var(--textbright);font-family:'Share Tech Mono',monospace;font-size:12px;padding:10px 12px;outline:none;transition:border-color 0.2s;letter-spacing:1px;}
+  .modal-input:focus{border-color:var(--accent);box-shadow:0 0 12px rgba(0,212,255,0.15);}
+  .modal-input::placeholder{color:var(--dim);}
+  .modal-actions{display:flex;gap:10px;margin-top:20px;}
+  .modal-btn{flex:1;padding:12px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-family:'Orbitron',monospace;font-size:10px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all 0.2s;}
+  .modal-btn:hover{background:rgba(0,212,255,0.08);box-shadow:0 0 16px rgba(0,212,255,0.2);}
+  .modal-btn.demo{border-color:var(--dim);color:var(--dim);}
+  .modal-btn.demo:hover{border-color:var(--accent2);color:var(--accent2);}
+  .modal-note{font-size:8px;color:var(--dim);margin-top:14px;line-height:1.7;}
+  .modal-error{font-size:9px;color:var(--danger);margin-top:8px;display:none;}
+  /* KEY INDICATOR */
+  .key-indicator{display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 8px;border:1px solid var(--border);transition:all 0.2s;}
+  .key-indicator:hover{border-color:var(--accent);}
+  .key-dot{width:5px;height:5px;border-radius:50%;background:var(--dim);}
+  .key-dot.active{background:var(--accent2);box-shadow:0 0 6px var(--accent2);}
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+<div class="notif" id="notif"></div>
+
+<!-- ── API KEY MODAL ──────────────────────────────────────────────── -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-title">AUTHENTICATION REQUIRED</div>
+    <div class="modal-sub">
+      VANGUARD는 실제 AI 비전 분석을 위해 Google Gemini API를 사용합니다.<br>
+      무료 키 발급: <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a>
+      (Google 계정만 있으면 됩니다)
+    </div>
+    <div class="modal-input-label">// GEMINI API KEY</div>
+    <input class="modal-input" id="apiKeyInput" type="password" placeholder="AIzaSy...">
+    <div class="modal-error" id="modalError">유효하지 않은 API 키입니다. 다시 확인해주세요.</div>
+    <div class="modal-actions">
+      <button class="modal-btn" onclick="submitKey()">AUTHENTICATE &amp; LAUNCH</button>
+      <button class="modal-btn demo" onclick="launchDemo()">DEMO MODE (키 없이)</button>
+    </div>
+    <div class="modal-note">
+      ※ 입력한 키는 이 브라우저 탭의 메모리에만 저장되며 어디에도 전송되지 않습니다.<br>
+      ※ Gemini 1.5 Flash 무료 티어: 분당 15회, 일 1,500회 요청 가능
+    </div>
+  </div>
+</div>
+
+<div class="root">
+  <!-- HEADER -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 28 28" fill="none">
+          <polygon points="14,2 26,9 26,21 14,28 2,21 2,9" fill="none" stroke="#00d4ff" stroke-width="1"/>
+          <polygon points="14,7 21,11 21,19 14,23 7,19 7,11" fill="rgba(0,212,255,0.08)" stroke="#00d4ff" stroke-width="0.5"/>
+          <circle cx="14" cy="15" r="3" fill="#00d4ff" opacity="0.8"/>
+          <line x1="14" y1="7" x2="14" y2="12" stroke="#00d4ff" stroke-width="0.5"/>
+          <line x1="21" y1="11" x2="17" y2="13" stroke="#00d4ff" stroke-width="0.5"/>
+          <line x1="21" y1="19" x2="17" y2="17" stroke="#00d4ff" stroke-width="0.5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">VANGUARD</div>
+        <div class="logo-sub">MOBILE INTELLIGENCE PLATFORM</div>
+      </div>
+    </div>
+    <div class="header-status">
+      <div class="status-item"><div class="dot" id="dotAip"></div> <span id="lblAip">AWAITING AUTH</span></div>
+      <div class="status-item"><div class="dot warn"></div> COMMERCIAL INTEL ACTIVE</div>
+      <div class="status-item"><div class="dot"></div> ONTOLOGY v3.2</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div class="key-indicator" onclick="document.getElementById('modalBg').classList.remove('hidden')" title="API 키 변경">
+        <div class="key-dot" id="keyDot"></div>
+        <span id="keyLabel" style="font-size:9px;color:var(--dim)">NO KEY</span>
+      </div>
+      <div class="timestamp" id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <!-- SIDEBAR LEFT -->
+  <aside class="sidebar-left">
+    <div>
+      <div class="panel-label">// ENTITY REGISTRY</div>
+      <div class="entity-card active" onclick="selectEntity(this)">
+        <div class="entity-id">ENT_0041 · RETAIL</div>
+        <div class="entity-name" id="ent1name">대상 매장</div>
+        <div class="entity-status">● ACTIVE TARGET</div>
+        <div class="entity-score" id="score1">—</div>
+        <div class="metric-bar"><div class="metric-fill" id="score1bar" style="width:0%"></div></div>
+      </div>
+      <br>
+      <div class="entity-card" onclick="selectEntity(this)">
+        <div class="entity-id">ENT_0039 · RETAIL</div>
+        <div class="entity-name">베이커리 루나</div>
+        <div class="entity-status">○ STANDBY</div>
+        <div class="entity-score">62</div>
+        <div class="metric-bar"><div class="metric-fill" style="width:62%"></div></div>
+      </div>
+      <br>
+      <div class="entity-card" onclick="selectEntity(this)">
+        <div class="entity-id">ENT_0044 · FOOD</div>
+        <div class="entity-name">레스토랑 케이</div>
+        <div class="entity-status">○ STANDBY</div>
+        <div class="entity-score">74</div>
+        <div class="metric-bar"><div class="metric-fill" style="width:74%"></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel-label">// MARKET SIGNALS</div>
+      <div>
+        <div class="bayes-row"><span class="bayes-label">유동인구 밀도</span><div class="bayes-track"><div class="bayes-fill" id="b1" style="width:0%;background:#00d4ff"></div></div><span class="bayes-val" id="bv1">—</span></div>
+        <div class="bayes-row"><span class="bayes-label">경쟁사 근접도</span><div class="bayes-track"><div class="bayes-fill" id="b2" style="width:0%;background:#ff6b35"></div></div><span class="bayes-val" id="bv2">—</span></div>
+        <div class="bayes-row"><span class="bayes-label">임대료 지수</span><div class="bayes-track"><div class="bayes-fill" id="b3" style="width:0%;background:#00ff9d"></div></div><span class="bayes-val" id="bv3">—</span></div>
+        <div class="bayes-row"><span class="bayes-label">매출 잠재력</span><div class="bayes-track"><div class="bayes-fill" id="b4" style="width:0%;background:#00d4ff"></div></div><span class="bayes-val" id="bv4">—</span></div>
+        <div class="bayes-row"><span class="bayes-label">좌석 효율성</span><div class="bayes-track"><div class="bayes-fill" id="b5" style="width:0%;background:#00ff9d"></div></div><span class="bayes-val" id="bv5">—</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN VIEWPORT -->
+  <main class="viewport">
+    <div class="viewport-header">
+      <div class="breadcrumb">
+        <span>VANGUARD</span><span>/</span><span>VISION ENGINE</span><span>/</span><span class="active">LIVE SCAN</span>
+      </div>
+      <div class="view-controls">
+        <button class="btn active">CAMERA</button>
+        <button class="btn" onclick="triggerUpload()">UPLOAD</button>
+        <button class="btn" onclick="runDemo()">DEMO</button>
+      </div>
+    </div>
+
+    <div class="camera-view">
+      <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFile(event)">
+
+      <div class="upload-zone" id="uploadZone" onclick="triggerUpload()">
+        <div class="upload-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="1.5">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+        </div>
+        <div class="upload-text">INITIATE SCAN</div>
+        <div class="upload-sub">매장 사진을 업로드하세요</div>
+        <div class="upload-sub" style="margin-top:8px;color:#0a2540;font-size:8px">또는 [DEMO] 버튼으로 시뮬레이션</div>
+      </div>
+
+      <!-- STORE MOCK -->
+      <div class="store-mock" id="storeMock" style="display:none">
+        <div style="position:absolute;bottom:0;width:100%;height:50%;background:linear-gradient(180deg,#12100c,#0a0806)"></div>
+        <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);width:200px;height:3px;background:rgba(255,240,200,0.3);box-shadow:0 0 60px 20px rgba(255,230,150,0.08)"></div>
+        <div style="position:absolute;bottom:30%;left:15%;width:80px;height:50px;background:#1e160d;border:1px solid #2a1f12;border-radius:4px"></div>
+        <div style="position:absolute;bottom:20%;left:12%;width:24px;height:24px;background:#160e07;border:1px solid #2a1f12;border-radius:50%"></div>
+        <div style="position:absolute;bottom:20%;left:30%;width:24px;height:24px;background:#160e07;border:1px solid #2a1f12;border-radius:50%"></div>
+        <div style="position:absolute;bottom:30%;left:55%;width:80px;height:50px;background:#1e160d;border:1px solid #2a1f12;border-radius:4px"></div>
+        <div style="position:absolute;bottom:20%;left:52%;width:24px;height:24px;background:#160e07;border:1px solid #2a1f12;border-radius:50%"></div>
+        <div style="position:absolute;bottom:20%;left:70%;width:24px;height:24px;background:#160e07;border:1px solid #2a1f12;border-radius:50%"></div>
+        <div style="position:absolute;bottom:58%;right:0;width:30%;height:60px;background:#160e07;border:1px solid #2a1f12;border-top-left-radius:4px"></div>
+        <div style="position:absolute;top:15%;left:5%;width:100px;height:70px;background:#0d0b08;border:1px solid #1a1510"></div>
+        <div style="position:absolute;top:18%;left:8%;font-size:7px;color:#2a2018;font-family:'Share Tech Mono';line-height:1.8">AMERICANO 4,500<br>LATTE 5,000<br>CAKE 6,500</div>
+      </div>
+
+      <img class="img-preview" id="imgPreview">
+
+      <!-- AR OVERLAY -->
+      <div class="ar-overlay" id="arOverlay" style="display:none">
+        <svg class="mesh-svg" viewBox="0 0 800 500" preserveAspectRatio="none">
+          <g stroke="#00d4ff" stroke-width="0.3" opacity="0.4">
+            <line x1="400" y1="250" x2="0" y2="500"/><line x1="400" y1="250" x2="100" y2="500"/>
+            <line x1="400" y1="250" x2="200" y2="500"/><line x1="400" y1="250" x2="300" y2="500"/>
+            <line x1="400" y1="250" x2="400" y2="500"/><line x1="400" y1="250" x2="500" y2="500"/>
+            <line x1="400" y1="250" x2="600" y2="500"/><line x1="400" y1="250" x2="700" y2="500"/>
+            <line x1="400" y1="250" x2="800" y2="500"/>
+            <line x1="200" y1="310" x2="600" y2="310" opacity="0.3"/>
+            <line x1="120" y1="360" x2="680" y2="360" opacity="0.25"/>
+            <line x1="50" y1="420" x2="750" y2="420" opacity="0.2"/>
+          </g>
+          <g stroke="#00d4ff" stroke-width="0.2" opacity="0.3">
+            <line x1="400" y1="250" x2="0" y2="0"/><line x1="400" y1="250" x2="200" y2="0"/>
+            <line x1="400" y1="250" x2="400" y2="0"/><line x1="400" y1="250" x2="600" y2="0"/>
+            <line x1="400" y1="250" x2="800" y2="0"/>
+            <line x1="100" y1="170" x2="700" y2="170" opacity="0.2"/>
+          </g>
+        </svg>
+        <div id="dynTags"></div>
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="corner bl"></div><div class="corner br"></div>
+        <div class="crosshair"></div>
+        <div class="scan-ring"></div>
+        <div style="position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:9px;color:rgba(0,212,255,0.5);letter-spacing:2px" id="geoLabel">LAT — · LON — · ALT —</div>
+        <div style="position:absolute;bottom:8px;left:8px;font-size:8px;color:rgba(0,212,255,0.3)" id="fovLabel">FOV: 84° · DEPTH EST: — · CONF: —</div>
+      </div>
+
+      <div class="processing-overlay" id="processingOverlay">
+        <div class="proc-ring"></div>
+        <div class="proc-text" id="procText">INITIALIZING</div>
+        <div class="proc-sub" id="procSub">...</div>
+      </div>
+      <div class="flash" id="flash"></div>
+    </div>
+  </main>
+
+  <!-- SIDEBAR RIGHT -->
+  <aside class="sidebar-right">
+    <div class="analysis-header">
+      <div class="analysis-title">AIP AGENT LOG</div>
+      <div class="analysis-subtitle">Vision → Ontology pipeline · Real-time</div>
+    </div>
+    <div id="confMeters" style="display:none">
+      <div class="confidence-bar"><span class="conf-label">VISION CONF</span><div class="conf-track"><div class="conf-fill" id="confVision" style="width:0%"></div></div><span class="conf-val" id="confVisionVal">0%</span></div>
+      <div class="confidence-bar" style="border-top:none;padding-top:4px"><span class="conf-label">ONTOLOGY</span><div class="conf-track"><div class="conf-fill" id="confOnt" style="width:0%;background:linear-gradient(90deg,#00ff9d,#00d4ff)"></div></div><span class="conf-val" id="confOntVal">0%</span></div>
+      <div class="confidence-bar" style="border-top:none;padding-top:4px"><span class="conf-label">BAYESIAN P(Rx)</span><div class="conf-track"><div class="conf-fill" id="confBayes" style="width:0%;background:linear-gradient(90deg,#ff6b35,#ff2d55)"></div></div><span class="conf-val" id="confBayesVal">0%</span></div>
+    </div>
+    <div class="agent-log" id="agentLog">
+      <div class="log-entry sys" style="opacity:1">// SYSTEM READY</div>
+      <div class="log-entry sys" style="opacity:1">// API 키를 입력하거나 DEMO를 눌러 시작</div>
+    </div>
+    <div class="prescription" id="prescription" style="display:none">
+      <div class="rx-header"><div class="rx-badge">Rx</div><div class="rx-title">매출 처방전</div></div>
+      <div id="rxItems"></div>
+    </div>
+  </aside>
+
+  <footer class="statusbar">
+    <div class="statusbar-left">
+      <div class="stat-item">OBJECTS: <span class="stat-val" id="statObj">0</span></div>
+      <div class="stat-item">REVENUE_NODES: <span class="stat-val" id="statRev">0</span></div>
+      <div class="stat-item">CONSTRAINTS: <span class="stat-val" id="statCon">0</span></div>
+    </div>
+    <div class="statusbar-right">
+      <div class="stat-item">ENGINE: <span class="stat-val" id="statEng" style="color:#00ff9d">STANDBY</span></div>
+      <div class="stat-item">GEMINI 1.5 FLASH</div>
+      <div class="stat-item">VANGUARD v3.2.1</div>
+    </div>
+  </footer>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+//  VANGUARD — Standalone Edition (GitHub Pages)
+//  Gemini API called directly from browser. No backend needed.
+// ══════════════════════════════════════════════════════════════════
+
+let GEMINI_KEY = null;
+let isDemoMode = false;
+
+const PROC_STEPS = [
+  ['INITIALIZING VISION ENGINE','Semantic segmentation pass 1...'],
+  ['GEMINI 1.5 FLASH','Multimodal inference running...'],
+  ['ONTOLOGY MAPPING','Building revenue node graph...'],
+  ['BAYESIAN INFERENCE','Computing posterior probabilities...'],
+  ['GENERATING PRESCRIPTION','Ranking interventions by ROI...'],
+];
+
+const SYSTEM_PROMPT = `You are VANGUARD-ANALYST, a commercial intelligence engine.
+Analyze images of retail spaces (cafes, restaurants, shops) and extract BUSINESS INTELLIGENCE.
+Every physical object is a data node. Identify inefficiencies, constraints, and revenue opportunities.
+
+ONTOLOGY TYPES: Revenue_Node (tables/seats/display), Flow_Constraint (counter/narrow paths/checkout), Pricing_Signal (menu/price tags), Ambiance_Asset (lighting/decor/windows), Dead_Zone (unused space)
+STATUS: OPTIMAL | UNDERUTILIZED | CRITICAL | NEUTRAL
+
+Respond ONLY with valid JSON matching this exact schema (no markdown, no extra text):
+{
+  "scene_assessment": {
+    "business_type": "string",
+    "ambiance_profile": "string (Korean OK)",
+    "target_demographic": "string (Korean OK)",
+    "floor_area_estimate_sqm": number,
+    "peak_capacity_estimate": number,
+    "current_efficiency_pct": number
+  },
+  "objects": [
+    {"id":"OBJ_001","label":"string","ontology_type":"Revenue_Node|Flow_Constraint|Pricing_Signal|Ambiance_Asset|Dead_Zone","status":"OPTIMAL|UNDERUTILIZED|CRITICAL|NEUTRAL","confidence":0.0,"position_hint":"string (Korean)","revenue_impact":"string (Korean)"}
+  ],
+  "flow_analysis": {
+    "bottleneck_severity": "LOW|MEDIUM|HIGH|CRITICAL",
+    "bottleneck_description": "string (Korean)",
+    "dead_zone_count": number,
+    "estimated_flow_loss_pct": number
+  },
+  "bayesian_scores": {
+    "pedestrian_density_score": number,
+    "competitor_proximity_score": number,
+    "rent_index_score": number,
+    "revenue_potential_score": number,
+    "seat_efficiency_score": number
+  },
+  "confidence_scores": {"vision_confidence": number, "ontology_confidence": number, "bayesian_confidence": number},
+  "prescriptions": [
+    {"rank":1,"intervention":"string (Korean)","target_node":"OBJ_XXX","estimated_monthly_revenue_increase_krw":number,"estimated_impact_pct":number,"implementation_difficulty":"LOW|MEDIUM|HIGH"}
+  ],
+  "intelligence_summary": "string (Korean, 2-3 sentences)"
+}`;
+
+// ── CLOCK ──────────────────────────────────────────────────────────
+setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toTimeString().split(' ')[0];
+}, 1000);
+
+// ── MODAL ──────────────────────────────────────────────────────────
+function submitKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key.startsWith('AIza') || key.length < 20) {
+    document.getElementById('modalError').style.display = 'block';
+    return;
+  }
+  GEMINI_KEY = key;
+  isDemoMode = false;
+  document.getElementById('modalBg').classList.add('hidden');
+  setKeyStatus(true);
+  addLog('success', '[AUTH] Gemini API key accepted');
+  addLog('sys',     '[READY] 매장 사진을 업로드하거나 DEMO를 눌러 시작하세요');
+}
+
+function launchDemo() {
+  isDemoMode = true;
+  document.getElementById('modalBg').classList.add('hidden');
+  setKeyStatus(false);
+  addLog('warn', '[DEMO] API 키 없음 — 데모 모드로 실행됩니다');
+  addLog('sys',  '[DEMO] DEMO 버튼을 누르거나 사진을 업로드하세요');
+}
+
+document.getElementById('apiKeyInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitKey();
+  document.getElementById('modalError').style.display = 'none';
+});
+
+function setKeyStatus(active) {
+  document.getElementById('keyDot').className = 'key-dot' + (active ? ' active' : '');
+  document.getElementById('keyLabel').textContent = active ? 'KEY ACTIVE' : 'DEMO';
+  document.getElementById('keyLabel').style.color = active ? 'var(--accent2)' : 'var(--warn)';
+  document.getElementById('dotAip').className = 'dot' + (active ? '' : ' warn');
+  document.getElementById('lblAip').textContent = active ? 'AIP ENGINE ONLINE' : 'DEMO MODE';
+}
+
+// ── FILE UPLOAD ────────────────────────────────────────────────────
+function triggerUpload() { document.getElementById('fileInput').click(); }
+
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = document.getElementById('imgPreview');
+  img.src = URL.createObjectURL(file);
+  img.style.display = 'block';
+  document.getElementById('uploadZone').classList.add('hidden');
+  document.getElementById('storeMock').style.display = 'none';
+  document.getElementById('arOverlay').style.display = 'none';
+  triggerFlash();
+
+  if (isDemoMode || !GEMINI_KEY) {
+    addLog('warn', '[INFO] API 키가 없습니다 — DEMO 데이터로 실행합니다');
+    runDemoData();
+  } else {
+    callGemini(file);
+  }
+}
+
+// ── DEMO MODE ──────────────────────────────────────────────────────
+function runDemo() {
+  document.getElementById('uploadZone').classList.add('hidden');
+  document.getElementById('storeMock').style.display = 'block';
+  document.getElementById('imgPreview').style.display = 'none';
+  document.getElementById('arOverlay').style.display = 'none';
+  triggerFlash();
+  runDemoData();
+}
+
+function runDemoData() {
+  renderResults({
+    scene_assessment:{business_type:"Specialty Coffee Shop",ambiance_profile:"모던 미니멀리즘 · 화이트-우드 컬러 스킴",target_demographic:"25-35세 도심 직장인",floor_area_estimate_sqm:48,peak_capacity_estimate:24,current_efficiency_pct:61},
+    objects:[
+      {id:"OBJ_001",label:"좌측 테이블 클러스터",ontology_type:"Revenue_Node",status:"UNDERUTILIZED",confidence:0.96,position_hint:"입구 우측 코너",revenue_impact:"사각지대로 가시성 낮음"},
+      {id:"OBJ_002",label:"중앙 테이블 구역",ontology_type:"Revenue_Node",status:"OPTIMAL",confidence:0.94,position_hint:"홀 중앙",revenue_impact:"피크타임 회전율 최고"},
+      {id:"OBJ_003",label:"카운터/픽업존",ontology_type:"Flow_Constraint",status:"CRITICAL",confidence:0.91,position_hint:"입구 정면",revenue_impact:"주문-픽업 동선 교차"},
+      {id:"OBJ_004",label:"메뉴 보드",ontology_type:"Pricing_Signal",status:"UNDERUTILIZED",confidence:0.88,position_hint:"좌측 벽면 상단",revenue_impact:"조도 부족 · 인지율 낮음"},
+    ],
+    flow_analysis:{bottleneck_severity:"HIGH",bottleneck_description:"카운터 앞 동선 교차율 71%",dead_zone_count:2,estimated_flow_loss_pct:18},
+    bayesian_scores:{pedestrian_density_score:78,competitor_proximity_score:43,rent_index_score:62,revenue_potential_score:84,seat_efficiency_score:57},
+    confidence_scores:{vision_confidence:94,ontology_confidence:87,bayesian_confidence:82},
+    prescriptions:[
+      {rank:1,intervention:"좌측 코너 데드존 → 2인 테이블 2개 추가 + 조명 포인트 설치",target_node:"OBJ_001",estimated_monthly_revenue_increase_krw:840000,estimated_impact_pct:18,implementation_difficulty:"LOW"},
+      {rank:2,intervention:"카운터 픽업존 우측 이전, 삼각 동선 구현",target_node:"OBJ_003",estimated_monthly_revenue_increase_krw:520000,estimated_impact_pct:12,implementation_difficulty:"MEDIUM"},
+      {rank:3,intervention:"메뉴보드 카운터 정면 재배치 + 조명 업그레이드",target_node:"OBJ_004",estimated_monthly_revenue_increase_krw:420000,estimated_impact_pct:9,implementation_difficulty:"LOW"},
+      {rank:4,intervention:"12-13시 직장인 타겟 '10분 런치 세트' 신설",target_node:"OBJ_002",estimated_monthly_revenue_increase_krw:680000,estimated_impact_pct:15,implementation_difficulty:"LOW"},
+    ],
+    intelligence_summary:"대상 매장은 우수한 입지에도 공간 활용률 61%에 머물고 있다. 처방전 적용 시 월 매출 +23% 향상이 예측된다."
+  });
+}
+
+// ── GEMINI DIRECT CALL ─────────────────────────────────────────────
+async function callGemini(file) {
+  resetUI();
+  showProc();
+
+  let step = 0;
+  const iv = setInterval(() => {
+    step = (step+1) % PROC_STEPS.length;
+    document.getElementById('procText').textContent = PROC_STEPS[step][0];
+    document.getElementById('procSub').textContent  = PROC_STEPS[step][1];
+  }, 1400);
+
+  addLog('sys',  '[INIT] VANGUARD Vision-to-Ontology Engine v3.2');
+  addLog('info', '[GEMINI] gemini-1.5-flash 직접 호출 중...');
+  addLog('info', `[IMG]  ${file.name} (${(file.size/1024).toFixed(1)} KB)`);
+
+  try {
+    // Convert image to base64
+    const b64 = await toBase64(file);
+    const mimeType = file.type || 'image/jpeg';
+
+    const body = {
+      contents: [{
+        parts: [
+          { text: SYSTEM_PROMPT },
+          { inline_data: { mime_type: mimeType, data: b64 } }
+        ]
+      }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 4096 }
+    };
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_KEY}`,
+      { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }
+    );
+
+    clearInterval(iv);
+
+    if (!res.ok) {
+      const err = await res.json();
+      const msg = err?.error?.message || `HTTP ${res.status}`;
+      if (res.status === 400 || res.status === 403) {
+        // likely invalid key
+        document.getElementById('modalError').style.display = 'block';
+        document.getElementById('modalBg').classList.remove('hidden');
+      }
+      throw new Error(msg);
+    }
+
+    const data = await res.json();
+    let raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+    // Strip ```json fences if present
+    raw = raw.replace(/```(?:json)?\s*/g,'').replace(/```/g,'').trim();
+
+    const parsed = JSON.parse(raw);
+    hideProc();
+    addLog('success', '[API]  Gemini 응답 수신 — 온톨로지 파싱 중...');
+    renderResults(parsed);
+
+  } catch(err) {
+    clearInterval(iv);
+    hideProc();
+    addLog('critical', `[ERR]  ${err.message}`);
+    addLog('warn', '[FALLBACK] DEMO 버튼으로 시뮬레이션 가능합니다');
+    document.getElementById('statEng').textContent = 'ERROR';
+    document.getElementById('statEng').style.color = 'var(--danger)';
+  }
+}
+
+function toBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+// ── RENDER RESULTS ─────────────────────────────────────────────────
+function renderResults(d) {
+  const sc = d.scene_assessment   || {};
+  const ob = d.objects            || [];
+  const fl = d.flow_analysis      || {};
+  const bs = d.bayesian_scores    || {};
+  const cf = d.confidence_scores  || {};
+  const rx = d.prescriptions      || [];
+
+  // Update entity card
+  if(sc.business_type){
+    document.getElementById('ent1name').textContent = sc.business_type;
+    const eff = sc.current_efficiency_pct || 0;
+    document.getElementById('score1').textContent = eff;
+    document.getElementById('score1bar').style.width = eff + '%';
+  }
+
+  // Geo label
+  document.getElementById('geoLabel').textContent =
+    `FLOOR: ~${sc.floor_area_estimate_sqm||'?'}m² · CAP: ${sc.peak_capacity_estimate||'?'} · EFF: ${sc.current_efficiency_pct||'?'}%`;
+  document.getElementById('fovLabel').textContent =
+    `BOTTLENECK: ${fl.bottleneck_severity||'?'} · DEAD_ZONES: ${fl.dead_zone_count||0} · FLOW_LOSS: ${fl.estimated_flow_loss_pct||0}%`;
+
+  // Build log stream
+  const logs = buildLogs(d);
+  logs.forEach((l,i) => setTimeout(() => addLog(l.t, l.m), i*300));
+  const td = logs.length * 300;
+
+  // AR + confidence
+  setTimeout(() => {
+    renderTags(ob);
+    document.getElementById('arOverlay').style.display = 'block';
+    document.getElementById('confMeters').style.display = 'block';
+  }, Math.min(td*0.3, 1200));
+
+  setTimeout(() => {
+    animConf('confVision','confVisionVal', cf.vision_confidence   ||90, 1400);
+    animConf('confOnt',   'confOntVal',   cf.ontology_confidence  ||85, 1800);
+    animConf('confBayes', 'confBayesVal', cf.bayesian_confidence  ||80, 2200);
+  }, Math.min(td*0.4, 1600));
+
+  setTimeout(() => {
+    animBayes('b1','bv1', bs.pedestrian_density_score    ||70,'%');
+    animBayes('b2','bv2', bs.competitor_proximity_score  ||50,'%');
+    animBayes('b3','bv3', bs.rent_index_score            ||60,'%');
+    animBayes('b4','bv4', bs.revenue_potential_score     ||80,'%');
+    animBayes('b5','bv5', bs.seat_efficiency_score       ||65,'%');
+  }, Math.min(td*0.5, 2000));
+
+  const rvn = ob.filter(o=>o.ontology_type==='Revenue_Node').length;
+  const con = ob.filter(o=>o.ontology_type==='Flow_Constraint').length;
+  setTimeout(() => {
+    animNum('statObj', ob.length);
+    animNum('statRev', rvn);
+    animNum('statCon', con);
+    document.getElementById('statEng').textContent = 'ACTIVE';
+    document.getElementById('statEng').style.color = 'var(--accent2)';
+  }, Math.min(td*0.6, 2400));
+
+  setTimeout(() => {
+    renderRx(rx);
+    const total = rx.reduce((s,r)=>s+(r.estimated_monthly_revenue_increase_krw||0),0);
+    showNotif(`ANALYSIS COMPLETE — 예상 월매출 +₩${total.toLocaleString()}`);
+  }, td + 400);
+}
+
+function buildLogs(d){
+  const sc=d.scene_assessment||{},ob=d.objects||[],fl=d.flow_analysis||{},bs=d.bayesian_scores||{},rx=d.prescriptions||[];
+  const sc2={CRITICAL:'critical',UNDERUTILIZED:'warn',OPTIMAL:'success',NEUTRAL:'sys'};
+  const logs=[
+    {t:'sys', m:'[INIT] Vision-to-Ontology Engine v3.2'},
+    {t:'sys', m:'[GEMINI] gemini-1.5-flash · 분석 완료'},
+    {t:'info',m:`[SCENE] ${sc.business_type||'?'} · ${sc.ambiance_profile||''}`},
+    {t:'info',m:`[SCENE] Target: ${sc.target_demographic||'?'}`},
+    {t:'sys', m:'[CV]   Semantic segmentation 완료'},
+  ];
+  ob.forEach(o=>logs.push({t:sc2[o.status]||'info',m:`[ONTO] ${o.id}: ${o.label} → ${o.ontology_type} | ${o.status} (p=${o.confidence?.toFixed(2)||'?'})`}));
+  logs.push(
+    {t:(fl.bottleneck_severity==='CRITICAL'||fl.bottleneck_severity==='HIGH')?'warn':'info', m:`[FLOW] ${fl.bottleneck_severity||'?'} · ${fl.bottleneck_description||''}`},
+    {t:'sys', m:`[BAYES] rev_potential=${bs.revenue_potential_score||'?'} seat_eff=${bs.seat_efficiency_score||'?'}`},
+    {t:'success',m:`[AIP]  ${ob.length}개 노드 매핑 · ${rx.length}개 처방전 생성`},
+    {t:'success',m:`[RX]   예상 월매출 증가 ₩${rx.reduce((s,r)=>s+(r.estimated_monthly_revenue_increase_krw||0),0).toLocaleString()}`},
+  );
+  return logs;
+}
+
+function renderTags(obs){
+  const c=document.getElementById('dynTags');
+  c.innerHTML='';
+  const pos=[{left:'10%',top:'40%'},{left:'54%',top:'40%'},{right:'2%',top:'20%'},{left:'2%',top:'10%'},{left:'28%',top:'62%'},{right:'4%',top:'58%'}];
+  const cl={CRITICAL:'warn',UNDERUTILIZED:'warn',OPTIMAL:'ok',NEUTRAL:''};
+  obs.slice(0,6).forEach((o,i)=>{
+    const t=document.createElement('div');
+    t.className=`obj-tag ${cl[o.status]||''}`;
+    Object.assign(t.style, pos[i]||{left:`${10+i*14}%`,top:'72%'});
+    t.style.animationDelay=`${i*0.3}s`;
+    t.textContent=`[${o.id}] ${o.label} · ${o.status}`;
+    c.appendChild(t);
+  });
+}
+
+function renderRx(rx){
+  const items=document.getElementById('rxItems');
+  items.innerHTML='';
+  rx.forEach((r,i)=>{
+    setTimeout(()=>{
+      const el=document.createElement('div');
+      el.className='rx-item fade-in';
+      const n=String(r.rank||i+1).padStart(2,'0');
+      const imp=r.estimated_monthly_revenue_increase_krw
+        ?`+₩${r.estimated_monthly_revenue_increase_krw.toLocaleString()}/월 · +${r.estimated_impact_pct}%`
+        :`+${r.estimated_impact_pct||'?'}%`;
+      el.innerHTML=`<div class="rx-num">${n}</div><div class="rx-text">${r.intervention||'—'}<div class="rx-impact">▲ ${imp} <span style="color:var(--dim);margin-left:6px">난이도:${r.implementation_difficulty||''}</span></div></div>`;
+      items.appendChild(el);
+    },i*220);
+  });
+  document.getElementById('prescription').style.display='block';
+}
+
+// ── UI HELPERS ─────────────────────────────────────────────────────
+function selectEntity(el){document.querySelectorAll('.entity-card').forEach(c=>c.classList.remove('active'));el.classList.add('active');}
+function triggerFlash(){const f=document.getElementById('flash');f.classList.add('active');setTimeout(()=>f.classList.remove('active'),500);}
+function showProc(){document.getElementById('procText').textContent=PROC_STEPS[0][0];document.getElementById('procSub').textContent=PROC_STEPS[0][1];document.getElementById('processingOverlay').classList.add('active');}
+function hideProc(){document.getElementById('processingOverlay').classList.remove('active');}
+function addLog(t,m){const l=document.getElementById('agentLog');const e=document.createElement('div');e.className=`log-entry ${t}`;e.textContent=m;l.appendChild(e);l.scrollTop=l.scrollHeight;}
+function resetUI(){
+  document.getElementById('agentLog').innerHTML='';
+  document.getElementById('prescription').style.display='none';
+  document.getElementById('confMeters').style.display='none';
+  document.getElementById('arOverlay').style.display='none';
+  ['statObj','statRev','statCon'].forEach(id=>document.getElementById(id).textContent='0');
+  resetBayes();
+}
+function resetBayes(){['b1','b2','b3','b4','b5'].forEach((id,i)=>{document.getElementById(id).style.width='0%';document.getElementById(`bv${i+1}`).textContent='—';});}
+function animConf(id,vid,t,dur){const el=document.getElementById(id),v=document.getElementById(vid);let c=0;const s=t/(dur/16);const iv=setInterval(()=>{c=Math.min(c+s,t);el.style.width=c+'%';v.textContent=Math.round(c)+'%';if(c>=t)clearInterval(iv);},16);}
+function animBayes(id,vid,t,u){const el=document.getElementById(id),v=document.getElementById(vid);let c=0;const iv=setInterval(()=>{c=Math.min(c+2,t);el.style.width=c+'%';v.textContent=c+u;if(c>=t)clearInterval(iv);},20);}
+function animNum(id,t){let c=0;const el=document.getElementById(id);const iv=setInterval(()=>{c++;el.textContent=c;if(c>=t)clearInterval(iv);},200);}
+function showNotif(m){const n=document.getElementById('notif');n.textContent=m;n.classList.add('show');setTimeout(()=>n.classList.remove('show'),4000);}
+</script>
+</body>
+</html>
